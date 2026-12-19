@@ -1,0 +1,21 @@
+<mujoco model="finger">
+  <compiler angle="radian"/>
+  <option timestep="0.002"/>
+  <worldbody>
+    <light pos="0 0 1"/>
+    <geom type="plane" size="0.3 0.3 0.01" rgba="0.9 0.9 0.9 1"/>
+    <body name="link1" pos="0 0 0.2">
+      <joint name="j1" type="hinge" axis="0 1 0" range="0 1.57"/>
+      <geom type="capsule" fromto="0 0 0 0.05 0 0" size="0.01" rgba="0.2 0.6 0.9 1"/>
+      <body name="link2" pos="0.05 0 0">
+        <joint name="j2" type="hinge" axis="0 1 0" range="0 1.57"/>
+        <geom type="capsule" fromto="0 0 0 0.04 0 0" size="0.008" rgba="0.9 0.5 0.2 1"/>
+        <site name="tip" pos="0.043 0 0" size="0.006" rgba="1 0 0 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="m1" joint="j1" ctrlrange="-0.15 0.10"/>
+    <motor name="m2" joint="j2" ctrlrange="-0.35 0.10"/>
+  </actuator>
+</mujoco>
