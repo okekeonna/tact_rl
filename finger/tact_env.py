@@ -6,32 +6,52 @@ class FingerEnv(gym.Env):
     def __init__(self, easy=True, max_steps=100):
         super().__init__()
         self.model = mujoco.MjModel.from_xml_path("finger/finger.xml")
-        self.model.dof_damping[:] = 0.002
-        self.data = mujoco.MjData(self.model)
+        self.model.dof_damping[:] = 0.002 # for some reason. adds friction maybe?
+        self.data = mujoco.MjData(self.model) #loads the data
         self.easy = easy
         self.max_steps = max_steps
         self.action_space = gym.spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32)
         self.observation_space = gym.spaces.Box(low=-np.inf, high=np.inf, shape=(8,), dtype=np.float32)
-        self.target = np.array([0.05, 0.15])
+        self.target = np.array([0.05, 0.15]) #the target x and z positions
+        self.steps = 0
 
-        self.target = np.array([0.05, 0.15])
+        self.L1 = self.model.body("link2").pos[0]
+        self.L2 = self.model.site("tip").pos[0]
+        self.H = self.model.body("link1").pos[0]
 
-    def _tip(self):
+    def _tip(self): # returns the tip position
         allpos = self.data.site("tip").xpos
         arr = np.array([allpos[0], allpos[2]])
         return arr
 
-    def _obs(self):
+    def _obs(self): #returns the normalized observations, joint, velcoity, displacement, target
         joints = self.data.qpos
         velocities = self.data.qvel / 10
-        displacement = self.target - self._tip()
-        target = self._tip()
+        displacement = (self.target - self._tip()) / 0.093
+        target = (self.target - np.array([0, 0.2])) / 0.093
 
         features = np.concatenate([joints, velocities, displacement, target]).astype(np.float32)
 
         return features
 
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        mujoco.mj_resetData(self.model, self.data)
 
+        starting = self.np_random.uniform(0.3, 1.2) #makes a random joint position within paramters
+        self.data.qpos[:] = starting
+        newtarget = self.forward_kinematics(self.data.qpos[0], self.data.qpos[1])
+
+        mujoco.mj_forward()
+        self.steps += 1
+        return self._obs(), {}
+
+    def forward_kinematics(self, theta1, theta2):
+        x = self.L1*np.cos(theta1) + self.L2*np.cos(theta1 + theta2)
+        z = self.H - (self.L1*np.sin(theta1) + self.L2*np.sin(theta1 + theta2))
+
+        points = np.array([x, 0, z])
+        return points
 
 
 if __name__ == "__main__":
