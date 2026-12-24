@@ -1,17 +1,21 @@
 from stable_baselines3.common.env_checker import check_env
 from tact_env import FingerEnv
+import numpy as np
 
 def evaluate(easy=True, episodes=100, seed=1000):
-    finger = FingerEnv()
+    finger = FingerEnv(easy=easy)
     success = 0
     distances = []
     rewards = []
 
     for i in range(episodes):
-        finger.reset(seed)
+        finger.reset(seed=seed+i)
         culm_reward = 0
 
-        while not terminated or not truncated:
+        terminated = False
+        truncated = False
+
+        while not terminated and not truncated:
             action = finger.action_space.sample()
             obs, reward, terminated, truncated, info = finger.step(action)
             culm_reward += reward
@@ -19,7 +23,12 @@ def evaluate(easy=True, episodes=100, seed=1000):
         distances.append(info["distance"])
         if info["is_success"] == True:
             success += 1
-        rewards.append(reward)
+        rewards.append(culm_reward)
+
+    #Final metrics
+    success = (success/episodes)*episodes
+    distances = np.mean(distances)
+    rewards = np.mean(rewards)
 
     return success, distances, rewards
 
@@ -27,6 +36,13 @@ if __name__ == "__main__":
 
     s, d, r = evaluate()
 
-    print(f"Success rate: {(s/100)*100}")
-    print(f"Mean final distance: {d.sum()/len(d)}")
-    print(f"Mean episode reward: {r.sum()/len(r)}")
+    print(f"Success rate: {s}")
+    print(f"Mean final distance: {d}")
+    print(f"Mean episode reward: {r}")
+
+    a, b, c = evaluate(easy=False)
+
+    print(f"Success rate: {a}")
+    print(f"Mean final distance: {b}")
+    print(f"Mean episode reward: {c}")
+
