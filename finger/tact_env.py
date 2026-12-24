@@ -17,7 +17,7 @@ class FingerEnv(gym.Env):
 
         self.L1 = self.model.body("link2").pos[0]
         self.L2 = self.model.site("tip").pos[0]
-        self.H = self.model.body("link1").pos[0]
+        self.H = self.model.body("link1").pos[1]
 
     def _tip(self): # returns the tip position
         allpos = self.data.site("tip").xpos
@@ -27,8 +27,8 @@ class FingerEnv(gym.Env):
     def _obs(self): #returns the normalized observations, joint, velcoity, displacement, target
         joints = self.data.qpos
         velocities = self.data.qvel / 10
-        displacement = (self.target - self._tip()) / 0.093
-        target = (self.target - np.array([0, 0.2])) / 0.093
+        displacement = (self.target - self._tip()) / (self.L1 + self.L2)
+        target = (self.target - np.array([0, self.H])) / (self.L1 + self.L2)
 
         features = np.concatenate([joints, velocities, displacement, target]).astype(np.float32)
 
@@ -38,19 +38,22 @@ class FingerEnv(gym.Env):
         super().reset(seed=seed)
         mujoco.mj_resetData(self.model, self.data)
 
-        starting = self.np_random.uniform(0.3, 1.2) #makes a random joint position within paramters
+        starting = self.np_random.uniform(0.3, 1.2, size=2) #makes a random joint position within paramters
         self.data.qpos[:] = starting
-        newtarget = self.forward_kinematics(self.data.qpos[0], self.data.qpos[1])
 
-        mujoco.mj_forward()
-        self.steps += 1
-        return self._obs(), {}
+        #finds the new random targets
+        newtarget = self.np_random.uniform(0.5, 1.0, size=2)
+        self.target = self.forward_kinematics(newtarget[0], newtarget[1])
+
+        mujoco.mj_forward(self.model, self.data) #steps forward?
+        self.steps = 0 #how many steps it has moved forward
+        return self._obs(), {} #returns the observations
 
     def forward_kinematics(self, theta1, theta2):
         x = self.L1*np.cos(theta1) + self.L2*np.cos(theta1 + theta2)
         z = self.H - (self.L1*np.sin(theta1) + self.L2*np.sin(theta1 + theta2))
 
-        points = np.array([x, 0, z])
+        points = np.array([x, z])
         return points
 
 
@@ -72,3 +75,13 @@ if __name__ == "__main__":
     print(obs.shape)
     print(obs.dtype)
     print(myfinger.observation_space.contains(obs))
+
+    print("-----------------------------------")
+
+    for i in range(3):
+        obs, info = myfinger.reset()
+        print("Starting angles: ", myfinger.data.qpos)
+        print("Tip: ", myfinger._tip())
+        print("Target: ", myfinger.target)
+        print("Steps: ", myfinger.steps)
+        print("-------------------------")
