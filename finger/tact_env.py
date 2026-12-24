@@ -81,20 +81,20 @@ class FingerEnv(gym.Env):
         if distance <= 0.01: 
             r += 1
 
-        terminated = True
+        terminated = False
         truncated = False
 
         if self.steps >= self.max_steps:
             truncated = True
 
-        
-        
+        distance = float(distance)
+
         info = {
             "distance": distance,
-            "is_success": distance <= 0.01,
+            "is_success": bool(distance <= 0.01),
         }
 
-        return observations, r.astype(float), terminated, truncated, info
+        return observations, float(r), terminated, truncated, info
 
 
 
@@ -129,10 +129,14 @@ if __name__ == "__main__":
 
     myfinger.reset()
 
-    for i in range(5):
+    for i in range(100):
         action = myfinger.action_space.sample()
         obs, reward, terminated, truncated, info = myfinger.step(action)
 
         print("Step:", i + 1)
         print("Reward:", reward)
         print("Info:", info)
+
+    print(f"Time: {myfinger.data.time}")
+    print(f"Truncated: {truncated}")
+    print(f"Terminated:  {terminated}")
