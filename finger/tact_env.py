@@ -76,10 +76,25 @@ class FingerEnv(gym.Env):
         observations = self._obs()
         distance = np.linalg.norm(self.target-self._tip())
 
-        r = -(distance/(self.L1+self.L2)) - (0.01*(np.square(newaction).sum())) + 1
+        r = -(distance/(self.L1+self.L2)) - (0.01*(np.square(newaction).sum()))
 
         if distance <= 0.01: 
             r += 1
+
+        terminated = True
+        truncated = False
+
+        if self.steps >= self.max_steps:
+            truncated = True
+
+        
+        
+        info = {
+            "distance": distance,
+            "is_success": distance <= 0.01,
+        }
+
+        return observations, r.astype(float), terminated, truncated, info
 
 
 
@@ -111,3 +126,13 @@ if __name__ == "__main__":
         print("Target: ", myfinger.target)
         print("Steps: ", myfinger.steps)
         print("-------------------------")
+
+    myfinger.reset()
+
+    for i in range(5):
+        action = myfinger.action_space.sample()
+        obs, reward, terminated, truncated, info = myfinger.step(action)
+
+        print("Step:", i + 1)
+        print("Reward:", reward)
+        print("Info:", info)
