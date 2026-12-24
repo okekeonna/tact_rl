@@ -17,7 +17,7 @@ class FingerEnv(gym.Env):
 
         self.L1 = self.model.body("link2").pos[0]
         self.L2 = self.model.site("tip").pos[0]
-        self.H = self.model.body("link1").pos[1]
+        self.H = self.model.body("link1").pos[2]
 
     def _tip(self): # returns the tip position
         allpos = self.data.site("tip").xpos
@@ -42,11 +42,15 @@ class FingerEnv(gym.Env):
         self.data.qpos[:] = starting
 
         #finds the new random targets
-        newtarget = self.np_random.uniform(0.5, 1.0, size=2)
+        if self.easy:
+            newtarget = self.np_random.uniform(0.5, 1.0, size=2)
+        else:
+            newtarget = self.np_random.uniform(0.1, 1.45, size=2)
+
         self.target = self.forward_kinematics(newtarget[0], newtarget[1])
 
         mujoco.mj_forward(self.model, self.data) #steps forward?
-        self.steps = 0 #how many steps it has moved forward
+        self.steps = 0
         return self._obs(), {} #returns the observations
 
     def forward_kinematics(self, theta1, theta2):
@@ -55,6 +59,17 @@ class FingerEnv(gym.Env):
 
         points = np.array([x, z])
         return points
+
+    def step(self, action):
+        newaction = np.clip(action)
+        newaction = newaction*0.05
+
+        self.data.ctrl[:] = newaction
+
+        #advance simulation
+        mujoco.mj_step(self.model, self.data, nstep=10)
+        
+        mujoco.mj_forward(self.model, self.data)
 
 
 if __name__ == "__main__":
