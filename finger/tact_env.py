@@ -61,15 +61,26 @@ class FingerEnv(gym.Env):
         return points
 
     def step(self, action):
-        newaction = np.clip(action)
+        newaction = np.clip(action, -1, 1)
         newaction = newaction*0.05
 
         self.data.ctrl[:] = newaction
 
         #advance simulation
         mujoco.mj_step(self.model, self.data, nstep=10)
-        
         mujoco.mj_forward(self.model, self.data)
+
+        self.steps += 1
+
+        # calculate euclidean distance
+        observations = self._obs()
+        distance = np.linalg.norm(observations[2], observations[3])
+
+        if distance <= 0.01:
+            r = -(distance/(self.L1+self.L2)) - (0.01*(np.square((self.data.ctrl)).sum())) + 1
+        else:
+            r = -(distance/(self.L1+self.L2)) - (0.01*(np.square((self.data.ctrl)).sum()))
+
 
 
 if __name__ == "__main__":
