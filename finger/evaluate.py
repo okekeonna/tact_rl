@@ -2,7 +2,11 @@ from stable_baselines3.common.env_checker import check_env
 from tact_env import FingerEnv
 import numpy as np
 
-def evaluate(easy=True, episodes=100, seed=1000):
+from stable_baselines3 import PPO
+
+model = PPO.load("runs/run1/model")
+
+def evaluate(easy=True, episodes=100, seed=1000, model=None):
     finger = FingerEnv(easy=easy)
     finger.action_space.seed(seed)
     success = 0
@@ -10,14 +14,18 @@ def evaluate(easy=True, episodes=100, seed=1000):
     rewards = []
 
     for i in range(episodes):
-        finger.reset(seed=seed+i)
+        obs, info = finger.reset(seed=seed+i)
         culm_reward = 0
 
         terminated = False
         truncated = False
 
         while not terminated and not truncated:
-            action = finger.action_space.sample()
+            if model is None:
+                action = finger.action_space.sample()
+            else:
+                action, _ = model.predict(obs, deterministic=True)
+
             obs, reward, terminated, truncated, info = finger.step(action)
             culm_reward += reward
         
@@ -35,6 +43,7 @@ def evaluate(easy=True, episodes=100, seed=1000):
 
 if __name__ == "__main__":
 
+    #Random - Easy
     s, d, r = evaluate()
 
     print(f"Success rate: {s} %")
@@ -43,9 +52,30 @@ if __name__ == "__main__":
 
     print("------------------------")
 
+    #Trained - Easy
+    a, b, c = evaluate(model=model)
+    
+    print(f"Success rate: {a} %")
+    print(f"Mean final distance: {b}")
+    print(f"Mean episode reward: {c}")
+
+    print("------------------------")
+
+    #Random - full
     a, b, c = evaluate(easy=False)
 
     print(f"Success rate: {a} %")
     print(f"Mean final distance: {b}")
     print(f"Mean episode reward: {c}")
+
+    print("------------------------")
+
+    #Trained - full
+    a, b, c = evaluate(model=model, easy=False)
+    
+    print(f"Success rate: {a} %")
+    print(f"Mean final distance: {b}")
+    print(f"Mean episode reward: {c}")
+
+    print("------------------------")
 
