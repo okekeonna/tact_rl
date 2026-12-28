@@ -48,9 +48,11 @@ class FingerEnv(gym.Env):
             newtarget = self.np_random.uniform(0.1, 1.45, size=2)
 
         self.target = self.forward_kinematics(newtarget[0], newtarget[1])
-
+        self.model.site("target").pos[:] = [self.target[0], 0, self.target[1]]
+        
         mujoco.mj_forward(self.model, self.data) #steps forward?
         self.steps = 0
+
         return self._obs(), {} #returns the observations
 
     def forward_kinematics(self, theta1, theta2):

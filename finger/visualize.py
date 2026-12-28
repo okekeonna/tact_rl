@@ -14,7 +14,7 @@ with mujoco.viewer.launch_passive(finger.model, finger.data) as viewer:
         action, _ = policy.predict(obs, deterministic=True)
         obs, reward, terminated, truncated, info = finger.step(action)
 
-        time.sleep(0.02)
+        time.sleep(0.06)
         viewer.sync()
 
         if terminated or truncated:
