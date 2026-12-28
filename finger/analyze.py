@@ -2,6 +2,7 @@ import time
 from tact_env import FingerEnv
 from stable_baselines3 import PPO
 import matplotlib.pyplot as plt
+import numpy as np
 
 finger = FingerEnv()
 obs, info = finger.reset(seed=200)
@@ -14,24 +15,23 @@ jvelocity2 = []
 motortorque = []
 motortorque2 = []
 
-alpha = 0.5
+previous_action = np.zeros(2)
+alpha = 0.2
 
 for i in range(100):
     action, _ = policy.predict(obs, deterministic=True)
-    obs, reward, terminated, truncated, info = finger.step(action)
+    smoothed_action = alpha * action + (1 - alpha) * previous_action
+
+    obs, reward, terminated, truncated, info = finger.step(smoothed_action)
 
     mytime.append(finger.data.time)
     jvelocity.append(finger.data.qvel[0])
     motortorque.append(finger.data.ctrl[0])
     jvelocity2.append(finger.data.qvel[1])
     motortorque2.append(finger.data.ctrl[1])
+    mydist.append(info["distance"]*1000)
 
-    if i != 0:
-        smoothed_dist = (alpha*info["distance"]) + ((1-alpha)*mydist[i-1])
-    else:
-        smoothed_dist = info["distance"]
-
-    mydist.append(smoothed_dist*1000)
+    previous_action = smoothed_action
 
     if terminated or truncated:
         break
