@@ -13,31 +13,55 @@ policy = PPO.load("runs/run1/model")
 
 mytime = []
 mydist = []
+jvelocity = []
+jvelocity2 = []
+motortorque = []
+motortorque2 = []
 
 for i in range(100):
     action, _ = policy.predict(obs, deterministic=True)
     obs, reward, terminated, truncated, info = finger.step(action)
 
     mytime.append(finger.data.time)
+    jvelocity.append(finger.data.qvel[0])
+    motortorque.append(finger.data.ctrl[0])
+    jvelocity2.append(finger.data.qvel[1])
+    motortorque2.append(finger.data.ctrl[1])
     mydist.append(info["distance"]*1000)
-    
 
     if terminated or truncated:
         break
 
-plt.plot(mytime, mydist, label="Distance from target")
-plt.xlabel("Time (s)")
-plt.ylabel("Distance to target (mm)")
-plt.title("PPO Reaching Performance")
-plt.axhline(y=10, color="green", linestyle="--", label="Success Threshold")
+fig, ax = plt.subplots(3, 1, sharex=True, figsize=(10, 10))
+ax[0].plot(mytime, mydist, label="Fingertip Error")
+ax[0].set_xlabel("Time (s)")
+ax[0].set_ylabel("Distance to target (mm)")
+ax[0].set_title("Fingertip error")
+ax[0].axhline(y=10, color="green", linestyle="--", label="Success Threshold")
+
+
+ax[1].plot(mytime, jvelocity, label="Joint velocity 1")
+ax[1].plot(mytime, jvelocity2, label="Joint velocity 2")
+ax[1].set_xlabel("Time (s)")
+ax[1].set_title("Joint velocities")
+
+ax[2].plot(mytime, motortorque, label="Motor torque")
+ax[2].plot(mytime, motortorque2, label="Motor torque 2")
+ax[2].set_xlabel("Time (s)")
+ax[2].set_title("Motor Torque")
+
 plt.legend(); plt.savefig("finger/analyze_finger.png")
 
 #calculate metrics
-
+frt = 0
 for i in range(len(mydist)):
     if mydist[i] <= 10:
-        print(f"First reach time: {mytime[i]}")
+        frt = mytime[i]
+        print(f"First reach time: {frt}")
         break
+
+if frt == 0:
+    print("Never reached goal")
 
 print(f"Minimum error: {min(mydist)}")
 print(f"Final error: {mydist[-1]}")
