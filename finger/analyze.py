@@ -23,8 +23,11 @@ for i in range(100):
     
 
     if terminated or truncated:
-        obs, info = finger.reset()
+        break
 
-plt.plot(mytime, mydist, label="Success threshold")
-plt.axhline(y=10, color="green", linestyle="")
+plt.plot(mytime, mydist, label="Distance from target")
+plt.xlabel("Time (s)")
+plt.ylabel("Distance to target (mm)")
+plt.title("PPO Reaching Performance")
+plt.axhline(y=10, color="green", linestyle="--", label="Success Threshold")
 plt.legend(); plt.savefig("finger/analyze_finger.png")
