@@ -1,11 +1,7 @@
-
-import mujoco
-import mujoco.viewer
 import time
 from tact_env import FingerEnv
 from stable_baselines3 import PPO
 import matplotlib.pyplot as plt
-
 
 finger = FingerEnv()
 obs, info = finger.reset(seed=200)
@@ -18,6 +14,8 @@ jvelocity2 = []
 motortorque = []
 motortorque2 = []
 
+alpha = 0.5
+
 for i in range(100):
     action, _ = policy.predict(obs, deterministic=True)
     obs, reward, terminated, truncated, info = finger.step(action)
@@ -27,7 +25,13 @@ for i in range(100):
     motortorque.append(finger.data.ctrl[0])
     jvelocity2.append(finger.data.qvel[1])
     motortorque2.append(finger.data.ctrl[1])
-    mydist.append(info["distance"]*1000)
+
+    if i != 0:
+        smoothed_dist = (alpha*info["distance"]) + ((1-alpha)*mydist[i-1])
+    else:
+        smoothed_dist = info["distance"]
+
+    mydist.append(smoothed_dist*1000)
 
     if terminated or truncated:
         break
@@ -43,11 +47,13 @@ ax[0].axhline(y=10, color="green", linestyle="--", label="Success Threshold")
 ax[1].plot(mytime, jvelocity, label="Joint velocity 1")
 ax[1].plot(mytime, jvelocity2, label="Joint velocity 2")
 ax[1].set_xlabel("Time (s)")
+ax[1].set_ylabel("rad/s")
 ax[1].set_title("Joint velocities")
 
 ax[2].plot(mytime, motortorque, label="Motor torque")
 ax[2].plot(mytime, motortorque2, label="Motor torque 2")
 ax[2].set_xlabel("Time (s)")
+ax[2].set_ylabel("N·m")
 ax[2].set_title("Motor Torque")
 
 plt.legend(); plt.savefig("finger/analyze_finger.png")
