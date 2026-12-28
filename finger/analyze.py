@@ -36,7 +36,7 @@ plt.legend(); plt.savefig("finger/analyze_finger.png")
 
 for i in range(len(mydist)):
     if mydist[i] <= 10:
-        print(f"First reach time: {mydist[i]}")
+        print(f"First reach time: {mytime[i]}")
         break
 
 print(f"Minimum error: {min(mydist)}")
@@ -51,13 +51,9 @@ print(f"Target occupency: {(count/len(mydist))*100}%")
 
 inbounds = 11
 
-for i in range(len(mydist)):
+for i in range(len(mydist) - 1, -1, -1):
     if mydist[i] > 10:
-        inbounds = 11
-        c = i
-        while inbounds > 10:
-            c += 1
-            inbounds = mydist[c]
+        inbounds = mytime[i+1]
         
 
 print(f"Settling time: {inbounds}")
