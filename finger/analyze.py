@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 
 finger = FingerEnv()
-obs, info = finger.reset()
+obs, info = finger.reset(seed=200)
 policy = PPO.load("runs/run1/model")
 
 mytime = []
@@ -49,11 +49,15 @@ for i in range(len(mydist)):
 
 print(f"Target occupency: {(count/len(mydist))*100}%")
 
-inbounds = 11
+inbounds = mytime[0]
 
-for i in range(len(mydist) - 1, -1, -1):
-    if mydist[i] > 10:
-        inbounds = mytime[i+1]
-        
 
-print(f"Settling time: {inbounds}")
+if mydist[-1] > 10:
+    print(f"Never settled")
+else:
+    for i in range(len(mydist) - 1, -1, -1):
+        if mydist[i] > 10:
+            inbounds = mytime[i+1]
+            break
+
+    print(f"Settling time: {inbounds}")
