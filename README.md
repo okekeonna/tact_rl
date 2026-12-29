@@ -2,6 +2,16 @@
 
 TACT is a research project on reinforcement learning for tactile robotic manipulation. **v0** sets up the base layer: a torque-controlled, two-joint planar finger in MuJoCo that learns, with PPO, to move its fingertip to randomly sampled targets and hold it there.
 
+---
+
+## Demo
+
+> 📹 **Demo video placeholder.** Planned recording: `finger/visualize.py` running the trained policy over consecutive episodes. The target turns green when the fingertip is within the 10 mm success radius and resets to yellow at each new episode.
+>
+> <img width="800" height="758" alt="simulationvideo-ezgif com-video-to-gif-converter" src="https://github.com/user-attachments/assets/843ce21c-5ab7-4fd2-84fc-27e7465c5f91" />
+
+---
+
  The simulation's kinematics are checked against an analytic model. The learned policy is compared with a random baseline on two target distributions. A control oscillation in the policy is found by looking at joint-level signals and is then reduced at inference time without retraining.
 
 > **Scope:** everything in this README is simulation only. Nothing has been deployed on hardware.
@@ -23,52 +33,72 @@ TACT is a research project on reinforcement learning for tactile robotic manipul
 
 ---
 
-## Demo
-
-> 📹 **Demo video placeholder.** Planned recording: `finger/visualize.py` running the trained policy over consecutive episodes. The target turns green when the fingertip is within the 10 mm success radius and resets to yellow at each new episode.
->
-> `<!-- Replace with: ![TACT v0 demo](media/tact_v0_demo.gif) -->`
-
----
-
-## System architecture
+## System Architecture
 
 ```mermaid
-flowchart LR
-    subgraph SIM["MuJoCo simulation (finger/finger.xml)"]
-        M["2-link planar finger<br/>hinge joints j1, j2<br/>motors m1, m2 (±0.05 N·m)"]
-        P["Physics step<br/>dt = 2 ms × 10 substeps"]
-        M --> P
+flowchart TD
+    A["PPO Actor-Critic Agent"]
+
+    subgraph Policy["Neural Network"]
+        B["Actor - Action Distribution"]
+        C["Critic - Value Estimation"]
     end
 
-    subgraph ENV["FingerEnv (finger/tact_env.py)"]
-        R["reset(): sample start pose<br/>+ target angles → FK → target (x, z)"]
-        O["Observation (8-D)<br/>q, q̇/10, Δtip/reach, target/reach"]
-        RW["Reward<br/>−d/reach − 0.01‖a‖² + 1[d ≤ 10 mm]"]
+    subgraph Control["Control Pipeline"]
+        D["Normalized Action Vector - 2D"]
+        E["Optional Exponential Action Smoothing"]
+        F["Torque Scaling - ±0.05 Nm"]
     end
 
-    subgraph AGENT["Stable-Baselines3 PPO"]
-        VEC["8 × vectorized envs<br/>(make_vec_env)"]
-        PI["Actor-critic MLP<br/>π: 64-64, V: 64-64"]
+    subgraph Environment["Custom Gymnasium Environment"]
+        G["MuJoCo Physics Simulation - 500 Hz"]
+        H["Two-DOF Robotic Finger"]
+        I["Joint Positions and Velocities"]
+        J["Fingertip Cartesian Position"]
+        K["Reward Calculation"]
+        L["Observation Vector - 8D"]
+        M["Random Reachable Target"]
+        N["Forward Kinematics"]
     end
 
-    F["Optional inference-time<br/>low-pass filter<br/>a′ = αa + (1−α)a′₋₁"]
+    A --> B
+    A --> C
+    B --> D
+    D --> E --> F
+    F --> G
+    G --> H
+    H --> I
+    H --> J
+    N --> M
+    M --> K
+    M --> L
+    J --> K
+    J --> L
+    I --> L
 
-    P --> O
-    O --> PI
-    PI -- "action a ∈ [−1, 1]²" --> F
-    F -- "× 0.05 → ctrl torque" --> M
-    P --> RW
-    RW --> VEC
-    VEC --> PI
-    R --> M
+    L --> B
+    L --> C
+    K -->|"Training feedback"| A
+    C -->|"Advantage estimation"| A
 
-    PI --> EV["evaluate.py<br/>100-episode metrics"]
-    PI --> AN["analyze.py<br/>time-series + smoothing"]
-    PI --> VZ["visualize.py<br/>interactive viewer"]
+    classDef agent fill:#2563eb,color:#fff,stroke:#2563eb
+    classDef control fill:#d97706,color:#fff,stroke:#d97706
+    classDef physics fill:#0d9488,color:#fff,stroke:#0d9488
+
+    class A,B,C agent
+    class D,E,F control
+    class G,H,I,J,K,L,M,N physics
 ```
 
-The filter block is used only by `finger/analyze.py`. Training, `evaluate.py` and `visualize.py` send the raw policy actions straight to the environment.
+The system operates through a closed-loop feedback architecture. A PPO 
+actor-critic agent receives an eight-dimensional observation and generates 
+two normalized motor commands at 50 Hz. These commands are scaled to 
+physical actuator torques and applied to a two-DOF robotic finger simulated 
+in MuJoCo at 500 Hz.
+
+The environment computes updated observations and rewards after every ten 
+physics timesteps. During inference, an optional exponential action filter 
+reduces abrupt torque changes without requiring policy retraining.
 
 ---
 
