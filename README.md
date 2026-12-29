@@ -6,7 +6,7 @@ TACT is a research project on reinforcement learning for tactile robotic manipul
 
 ## Demo
 
-> 📹 **Demo video placeholder.** Planned recording: `finger/visualize.py` running the trained policy over consecutive episodes. The target turns green when the fingertip is within the 10 mm success radius and resets to yellow at each new episode.
+> 📹 The target turns green when the fingertip is within the 10 mm success radius and resets to yellow at each new episode.
 >
 > <img width="800" height="758" alt="simulationvideo-ezgif com-video-to-gif-converter" src="https://github.com/user-attachments/assets/843ce21c-5ab7-4fd2-84fc-27e7465c5f91" />
 
