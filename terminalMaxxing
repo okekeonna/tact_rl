@@ -1,0 +1,8 @@
+tmux for pane management
+zsh + oh my zsh for your shell
+fzf for command finding and fuzzy finding
+
+if u wanna get crazy:
+learn vim/neovim
+
+i personally use the eazyvim setup because it has it all set up with nice u and code completion extensions

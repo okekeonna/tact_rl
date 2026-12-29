@@ -1,10 +1,10 @@
-# TACT v0 — Learned Target Reaching for a Simulated 2-DOF Finger
+# Learned Target Reaching for a Simulated 2-DOF Finger (TACT v0)
 
-TACT is a long-term independent research project on reinforcement learning for tactile robotic manipulation. **v0** sets up the base layer: a torque-controlled, two-joint planar finger in MuJoCo that learns, with PPO, to move its fingertip to randomly sampled targets and hold it there.
+TACT is a research project on reinforcement learning for tactile robotic manipulation. **v0** sets up the base layer: a torque-controlled, two-joint planar finger in MuJoCo that learns, with PPO, to move its fingertip to randomly sampled targets and hold it there.
 
-v0 is treated as an engineering investigation rather than a tutorial. The simulation's kinematics are checked against an analytic model. The learned policy is compared with a random baseline on two target distributions. A control oscillation in the policy is found by looking at joint-level signals and is then reduced at inference time without retraining.
+ The simulation's kinematics are checked against an analytic model. The learned policy is compared with a random baseline on two target distributions. A control oscillation in the policy is found by looking at joint-level signals and is then reduced at inference time without retraining.
 
-> **Scope:** everything in this README is simulation only. Nothing has been deployed on hardware, and no robustness claims are made beyond the conditions listed here.
+> **Scope:** everything in this README is simulation only. Nothing has been deployed on hardware.
 
 ---
 
