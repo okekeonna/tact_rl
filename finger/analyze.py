@@ -56,7 +56,7 @@ ax[2].set_ylabel("N·m")
 ax[2].legend()
 ax[2].set_title("Motor Torque")
 fig.tight_layout()
-plt.legend(); plt.savefig("finger/analyze_finger.png")
+plt.legend(); plt.savefig(f"finger/analyze_finger_{alpha}.png")
 
 #calculate metrics
 frt = 0
